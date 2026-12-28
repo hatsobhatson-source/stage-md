@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>StageMD — Chords, NNS, Metronome & MD Cues</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="oled-black chord-amber">
+  <div id="app" class="app-shell">
+    <!-- Top App Header (auto-collapses in Zen mode) -->
+    <header id="topBar" class="top-bar">
+      <div class="brand-group">
+        <button id="btnBrand" class="brand-btn" title="StageMD Home">
+          <img src="./icon.svg" alt="" class="brand-icon" />
+          <span class="brand-name">StageMD</span>
+        </button>
+        <button id="btnQuickJump" class="chip-btn num-jump-btn" title="Jump by song number (#)">
+          <span class="hash">#</span><span id="headerSongNum">001</span>
+        </button>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Views">
+        <button class="nav-tab active" data-view="stage">Stage</button>
+        <button class="nav-tab" data-view="library">Library</button>
+        <button class="nav-tab" data-view="setlists">Setlists</button>
+        <button class="nav-tab" data-view="editor">Edit</button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btnFullscreen" class="icon-btn" title="Toggle Fullscreen">⛶</button>
+        <button id="btnSettings" class="icon-btn" title="Audio, IEM Panning & Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Floating restore pill when Zen / Clean Stage mode hides header -->
+    <button id="btnRestoreChrome" class="zen-restore-btn hidden" title="Show Controls">
+      ☰ Controls
+    </button>
+
+    <!-- ==================== STAGE VIEW ==================== -->
+    <main id="view-stage" class="view active">
+      <!-- Role Presets + Individual Collapsible Toggles Strip -->
+      <section id="stageControlsBar" class="stage-controls-bar">
+        <div class="role-group" role="group" aria-label="Stage role preset">
+          <button class="role-btn" data-role="singer" title="Lyrics only — clean view for singers">
+            🎤 Singer
+          </button>
+          <button class="role-btn" data-role="player" title="Lyrics + chords/numbers + beat bar">
+            🎸 Player
+          </button>
+          <button class="role-btn" data-role="chords" title="Compact chords/numbers grid only">
+            # Chords
+          </button>
+          <button class="role-btn active" data-role="md" title="Full Music Director view with metronome & cues">
+            🎧 MD
+          </button>
+        </div>
+
+        <div class="collapse-toggles" role="group" aria-label="Show or hide panels">
+          <button id="togChords" class="tog-btn on" title="Show/Hide Chords">Chords</button>
+          <button id="togLyrics" class="tog-btn on" title="Show/Hide Lyrics">Lyrics</button>
+          <button id="togBeatBar" class="tog-btn on" title="Show/Hide Beat Bar">Beats</button>
+          <button id="togMdDock" class="tog-btn on" title="Show/Hide Metronome & MD Dock">MD Dock</button>
+          <button id="togHeader" class="tog-btn" title="Clean Fullscreen (hide top bars)">Zen</button>
+        </div>
+      </section>
+
+      <!-- Song Meta & Key/Notation Bar -->
+      <section id="songMetaBar" class="song-meta-bar">
+        <div class="song-title-block">
+          <button id="btnPrevSetSong" class="mini-nav-btn hidden" title="Previous song in setlist">‹</button>
+          <div class="song-heading">
+            <div class="song-title-row">
+              <span id="stageSongNum" class="song-badge">#001</span>
+              <h1 id="stageSongTitle" class="song-title">Amazing Grace</h1>
+            </div>
+            <div class="song-sub-row">
+              <span id="stageLangBadge" class="meta-pill lang-pill">English</span>
+              <span id="stageSongArtist" class="song-artist">Traditional</span>
+              <span id="stageCapoBadge" class="meta-pill hidden">Capo 0</span>
+              <span id="stageSetlistBadge" class="meta-pill setlist-pill hidden"></span>
+            </div>
+          </div>
+          <button id="btnNextSetSong" class="mini-nav-btn hidden" title="Next song in setlist">›</button>
+        </div>
+
+        <div class="stage-quick-tools">
+          <!-- Key Transpose Control -->
+          <div id="keyControl" class="tool-group">
+            <button id="btnKeyDown" class="step-btn" title="Transpose down">−</button>
+            <button id="btnKeyDisplay" class="val-btn" title="Reset or pick key">
+              <span class="label">KEY</span>
+              <strong id="stageKeyVal">G</strong>
+            </button>
+            <button id="btnKeyUp" class="step-btn" title="Transpose up">+</button>
+          </div>
+
+          <!-- Notation Mode Toggle (ABC / 123 / Both) -->
+          <div id="notationControl" class="seg-group" role="group" aria-label="Chord display mode">
+            <button class="seg-btn" data-notation="abc">ABC</button>
+            <button class="seg-btn" data-notation="123">123</button>
+            <button class="seg-btn active" data-notation="both">Both</button>
+          </div>
+
+          <!-- Font Size Controls -->
+          <div class="tool-group">
+            <button id="btnFontDown" class="step-btn" title="Smaller text">A−</button>
+            <button id="btnFontUp" class="step-btn" title="Larger text">A+</button>
+          </div>
+
+          <!-- Auto-Scroll Toggle -->
+          <div class="tool-group">
+            <button id="btnAutoScroll" class="chip-btn" title="Auto-scroll lyrics">
+              ↕ Scroll
+            </button>
+            <input id="scrollSpeedRange" class="mini-range hidden" type="range" min="10" max="90" value="28" title="Auto-scroll speed" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Visual Metronome Beat Bar & Live Cue Banner (collapsible) -->
+      <section id="beatBarPanel" class="beat-bar-panel">
+        <div id="beatDots" class="beat-dots" aria-label="Beat indicator"></div>
+        <div class="beat-status-group">
+          <span id="barCounter" class="bar-counter">BAR --</span>
+          <span id="cueBanner" class="cue-banner">READY</span>
+        </div>
+      </section>
+
+      <!-- Section Jump Strip (collapsible with MD/player controls) -->
+      <nav id="sectionJumpStrip" class="section-jump-strip" aria-label="Song sections"></nav>
+
+      <!-- Main Chord & Lyric Stage Sheet -->
+      <section id="stageScrollArea" class="stage-scroll-area">
+        <div id="stageSheet" class="stage-sheet"></div>
+      </section>
+
+      <!-- Collapsible Music Director & Metronome Dock -->
+      <aside id="mdDock" class="md-dock">
+        <div class="md-transport-row">
+          <button id="btnPlayToggle" class="play-btn">
+            <span id="playIcon">▶</span>
+            <span id="playLabel">START</span>
+          </button>
+
+          <div class="bpm-group">
+            <button id="btnBpmDown" class="step-btn" title="Slower">−</button>
+            <div class="bpm-readout">
+              <strong id="bpmVal">72</strong>
+              <span id="timeSigVal">4/4</span>
+            </div>
+            <button id="btnBpmUp" class="step-btn" title="Faster">+</button>
+          </div>
+
+          <button id="btnTapTempo" class="dock-chip" title="Tap Tempo">TAP</button>
+          <button id="btnToggleCountIn" class="dock-chip on" title="Toggle Count-In">Count-In</button>
+          <button id="btnToggleAutoCue" class="dock-chip on" title="Auto-call next section based on bar counts">Auto-Cue</button>
+          <button id="btnToggleVoice" class="dock-chip on" title="Toggle Spoken MD Voice Cues">Voice</button>
+          <button id="btnToggleCuePads" class="dock-chip on" title="Show/Hide Manual MD Cue Pads">Pads ▾</button>
+        </div>
+
+        <!-- Manual One-Tap MD Cue Pads -->
+        <div id="cuePadsGrid" class="cue-pads-grid">
+          <button class="cue-pad" data-cue="Intro">Intro</button>
+          <button class="cue-pad" data-cue="Verse">Verse</button>
+          <button class="cue-pad" data-cue="Pre-Chorus">Pre-Ch</button>
+          <button class="cue-pad pad-chorus" data-cue="Chorus">Chorus</button>
+          <button class="cue-pad pad-bridge" data-cue="Bridge">Bridge</button>
+          <button class="cue-pad" data-cue="Tag">Tag</button>
+          <button class="cue-pad" data-cue="Repeat">Repeat</button>
+          <button class="cue-pad" data-cue="Instrumental">Solo</button>
+          <button class="cue-pad pad-warn" data-cue="Hold">Hold</button>
+          <button class="cue-pad pad-end" data-cue="Outro">Outro</button>
+          <button class="cue-pad pad-end" data-cue="All Out">All Out</button>
+          <button class="cue-pad pad-clear" id="btnCancelCue">Cancel</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== LIBRARY VIEW ==================== -->
+    <main id="view-library" class="view">
+      <div class="panel-header">
+        <div>
+          <h2>Song Library</h2>
+          <p class="muted">Offline storage with songbook # numbers &amp; ChordPro backup</p>
+        </div>
+        <div class="panel-actions">
+          <button id="btnNewSong" class="primary-btn">+ New Song</button>
+          <button id="btnPasteImport" class="secondary-btn">Paste / Bulk Import</button>
+          <button id="btnImportFiles" class="secondary-btn">Import Files</button>
+          <button id="btnExportLibrary" class="secondary-btn">Export JSON</button>
+          <input id="fileImportInput" type="file" accept=".json,.cho,.pro,.chordpro,.txt,.xml" multiple class="hidden" />
+        </div>
+      </div>
+
+      <div class="library-toolbar">
+        <input id="librarySearch" type="search" class="search-input" placeholder="Search by # number, title, native script, key, or tag..." />
+        <select id="librarySort" class="select-input" aria-label="Sort songs">
+          <option value="number">Sort: # Number</option>
+          <option value="title">Sort: Title A–Z</option>
+          <option value="language">Sort: Language</option>
+          <option value="key">Sort: Key</option>
+          <option value="bpm">Sort: BPM</option>
+        </select>
+      </div>
+
+      <div id="languageFilterBar" class="lang-filter-bar" role="group" aria-label="Filter by language">
+        <button class="lang-pill-btn active" data-lang="All">All</button>
+        <button class="lang-pill-btn" data-lang="English">English</button>
+        <button class="lang-pill-btn" data-lang="Hindi">Hindi</button>
+        <button class="lang-pill-btn" data-lang="Marathi">Marathi</button>
+        <button class="lang-pill-btn" data-lang="Malayalam">Malayalam</button>
+        <button class="lang-pill-btn" data-lang="Tamil">Tamil</button>
+      </div>
+
+      <div id="libraryList" class="library-list"></div>
+    </main>
+
+    <!-- ==================== SETLISTS VIEW ==================== -->
+    <main id="view-setlists" class="view">
+      <div class="panel-header">
+        <div>
+          <h2>Setlists</h2>
+          <p class="muted">Build gig orders with per-setlist key overrides</p>
+        </div>
+        <div class="panel-actions">
+          <button id="btnNewSetlist" class="primary-btn">+ New Setlist</button>
+        </div>
+      </div>
+
+      <div class="setlists-layout">
+        <div id="setlistsSidebar" class="setlists-sidebar"></div>
+        <div id="setlistDetail" class="setlist-detail"></div>
+      </div>
+    </main>
+
+    <!-- ==================== EDITOR VIEW ==================== -->
+    <main id="view-editor" class="view">
+      <div class="panel-header">
+        <div>
+          <h2 id="editorHeading">Edit Song</h2>
+          <p class="muted">Use <code>[G]</code> for chords or <code>[1]</code> for Nashville numbers, and <code>{section: Bridge | bars: 8}</code> for auto MD cues</p>
+        </div>
+        <div class="panel-actions">
+          <button id="btnExportSongCho" class="secondary-btn">Export .cho</button>
+          <button id="btnDuplicateSong" class="secondary-btn">Duplicate</button>
+          <button id="btnDeleteSong" class="danger-btn">Delete</button>
+          <button id="btnSaveSong" class="primary-btn">Save &amp; Open Stage</button>
+        </div>
+      </div>
+
+      <div class="editor-meta-grid">
+        <label class="field">
+          <span>Song #</span>
+          <input id="edNumber" type="number" min="1" max="9999" />
+        </label>
+        <label class="field field-wide">
+          <span>Title</span>
+          <input id="edTitle" type="text" placeholder="Song title" />
+        </label>
+        <label class="field">
+          <span>Language</span>
+          <select id="edLanguage">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Marathi">Marathi</option>
+            <option value="Malayalam">Malayalam</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Native Title (optional)</span>
+          <input id="edNativeTitle" type="text" placeholder="e.g. धन्यवाद येशूला" />
+        </label>
+        <label class="field">
+          <span>Artist</span>
+          <input id="edArtist" type="text" placeholder="Artist / Hymn writer" />
+        </label>
+        <label class="field">
+          <span>Key</span>
+          <select id="edKey"></select>
+        </label>
+        <label class="field">
+          <span>Capo</span>
+          <input id="edCapo" type="number" min="0" max="11" value="0" />
+        </label>
+        <label class="field">
+          <span>BPM</span>
+          <input id="edBpm" type="number" min="40" max="240" value="120" />
+        </label>
+        <label class="field">
+          <span>Time Sig</span>
+          <select id="edTimeSig">
+            <option value="4/4">4/4</option>
+            <option value="3/4">3/4</option>
+            <option value="6/8">6/8</option>
+            <option value="2/4">2/4</option>
+            <option value="5/4">5/4</option>
+            <option value="7/8">7/8</option>
+          </select>
+        </label>
+        <label class="field field-wide">
+          <span>Tags (comma separated)</span>
+          <input id="edTags" type="text" placeholder="opener, acoustic, ballad" />
+        </label>
+      </div>
+
+      <div class="editor-split">
+        <div class="editor-pane">
+          <div class="editor-insert-bar">
+            <button type="button" class="insert-btn" data-insert="[ ]">+ Chord [ ]</button>
+            <button type="button" class="insert-btn" data-insert="{section: Intro | bars: 4}&#10;">Intro (4)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Verse 1 | bars: 8}&#10;">Verse (8)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Pre-Chorus | bars: 4}&#10;">Pre-Ch (4)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Chorus | bars: 8}&#10;">Chorus (8)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Bridge | bars: 8}&#10;">Bridge (8)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Tag | bars: 4}&#10;">Tag (4)</button>
+            <button type="button" class="insert-btn" data-insert="{section: Outro | bars: 4}&#10;">Outro (4)</button>
+          </div>
+          <textarea id="edContent" class="code-textarea" spellcheck="false" placeholder="{section: Verse 1 | bars: 8}&#10;[G]Amazing grace, how [C]sweet the [G]sound..."></textarea>
+        </div>
+
+        <div class="editor-preview-pane">
+          <div class="preview-header">
+            <span>Live Preview (ABC + 123)</span>
+          </div>
+          <div id="edPreview" class="stage-sheet preview-sheet"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== NUMERIC SONG # QUICK-JUMP MODAL ==================== -->
+  <div id="jumpModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Jump to song number">
+    <div class="modal-card numpad-card">
+      <div class="modal-head">
+        <h3>Jump to Song #</h3>
+        <button class="icon-btn" data-close="jumpModal">✕</button>
+      </div>
+      <div id="jumpDisplay" class="numpad-display">_</div>
+      <div id="jumpMatchHint" class="numpad-hint">Enter song number</div>
+      <div class="numpad-grid">
+        <button class="num-key" data-digit="1">1</button>
+        <button class="num-key" data-digit="2">2</button>
+        <button class="num-key" data-digit="3">3</button>
+        <button class="num-key" data-digit="4">4</button>
+        <button class="num-key" data-digit="5">5</button>
+        <button class="num-key" data-digit="6">6</button>
+        <button class="num-key" data-digit="7">7</button>
+        <button class="num-key" data-digit="8">8</button>
+        <button class="num-key" data-digit="9">9</button>
+        <button class="num-key key-alt" data-action="clear">CLR</button>
+        <button class="num-key" data-digit="0">0</button>
+        <button class="num-key key-go" data-action="go">GO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS & IEM AUDIO MODAL ==================== -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal-card settings-card">
+      <div class="modal-head">
+        <h3>Stage, Metronome &amp; IEM Cue Settings</h3>
+        <button class="icon-btn" data-close="settingsModal">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <section class="settings-section">
+          <h4>Stage Display</h4>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Chord Highlight Color</span>
+              <select id="setChordColor">
+                <option value="amber">Amber Gold</option>
+                <option value="cyan">Electric Cyan</option>
+                <option value="emerald">Emerald Green</option>
+                <option value="rose">Coral Rose</option>
+                <option value="white">Bright White</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <input id="setOledBlack" type="checkbox" />
+              <span>Pure OLED Black background (saves battery)</span>
+            </label>
+            <label class="field checkbox-field">
+              <input id="setKeepAwake" type="checkbox" />
+              <span>Keep tablet screen awake while playing</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Metronome &amp; In-Ear Stereo Routing</h4>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Click Sound</span>
+              <select id="setClickSound">
+                <option value="woodblock">Woodblock (crisp)</option>
+                <option value="beep">Digital Beep</option>
+                <option value="tick">Soft Tick</option>
+                <option value="silent">Silent (Visual Only)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Click Volume</span>
+              <input id="setClickVol" type="range" min="0" max="1" step="0.05" />
+            </label>
+            <label class="field field-wide">
+              <span>Stereo Pan (for Y-splitter IEM cables)</span>
+              <select id="setPan">
+                <option value="0">Center (Both L + R)</option>
+                <option value="-1">Hard Left (IEM Click + Custom Cues Only)</option>
+                <option value="1">Hard Right (IEM Click + Custom Cues Only)</option>
+              </select>
+              <small class="hint">Click track and custom recorded voice clips route strictly to your selected channel. Built-in browser speech plays center.</small>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Music Director (MD) Voice Cues</h4>
+          <div class="settings-grid">
+            <label class="field">
+              <span>Callout Pattern</span>
+              <select id="setCuePattern">
+                <option value="count-first">"3, 2, 1, Bridge"</option>
+                <option value="section-first">"Bridge, 3, 2, 1"</option>
+                <option value="section-only">"Bridge" (beat 1 only)</option>
+                <option value="count-only">"4, 3, 2, 1" (count only)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Device Speech Voice</span>
+              <select id="setCueVoice"></select>
+            </label>
+            <label class="field">
+              <span>Voice Speed</span>
+              <input id="setCueRate" type="range" min="0.9" max="1.8" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Voice Volume</span>
+              <input id="setCueVol" type="range" min="0" max="1" step="0.05" />
+            </label>
+          </div>
+          <div class="settings-row">
+            <button id="btnTestCue" class="secondary-btn">▶ Test "3, 2, 1, Bridge"</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Custom Recorded MD Cue Pack (Optional — Sample-Accurate &amp; Pannable)</h4>
+          <p class="muted small">Record your own voice right from the tablet mic or upload .mp3/.wav clips. Stored offline in your browser and routed through the exact L/R stereo panner for zero-latency IEM timing.</p>
+          <div id="cueRecorderList" class="cue-recorder-list"></div>
+          <input id="cueClipFileInput" type="file" accept="audio/*" class="hidden" />
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BULK / PASTE IMPORT MODAL ==================== -->
+  <div id="bulkImportModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Paste or Bulk Import Songs">
+    <div class="modal-card settings-card">
+      <div class="modal-head">
+        <h3>Paste / Bulk Import Songs</h3>
+        <button class="icon-btn" data-close="bulkImportModal">✕</button>
+      </div>
+      <div class="settings-body">
+        <p class="muted small">
+          Paste <strong>one or many songs</strong> separated by <code>===</code> on its own line. Supports:
+          <strong>chords-above-lyrics</strong> (from any website/Word doc), <strong>ChordPro</strong> <code>[G]</code>, and <strong>OpenSong XML</strong>.
+          Chords automatically convert to Nashville Numbers (`123`) and section bars (`{section: ...}`).
+        </p>
+        <div class="settings-grid">
+          <label class="field">
+            <span>Default Language (auto-detects native scripts too)</span>
+            <select id="bulkLanguage">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Marathi">Marathi</option>
+              <option value="Malayalam">Malayalam</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Default Key (if not in chart)</span>
+            <input id="bulkDefaultKey" type="text" placeholder="Auto-detect" />
+          </label>
+        </div>
+        <textarea id="bulkPasteText" class="code-textarea" style="min-height:240px; border:1px solid var(--border); border-radius:var(--radius-sm);" placeholder="Title: Sample Song&#10;Key: G&#10;BPM: 90&#10;&#10;Chorus:&#10;G          C       D      G&#10;Paste your lyrics under the chords...&#10;&#10;===&#10;&#10;Title: Second Song&#10;..."></textarea>
+        <div class="panel-actions" style="justify-content:flex-end;">
+          <button class="secondary-btn" data-close="bulkImportModal">Cancel</button>
+          <button id="btnRunBulkImport" class="primary-btn">Convert &amp; Add to Library</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
