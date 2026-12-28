@@ -1,0 +1,19 @@
+{
+  "name": "StageMD — Chords, NNS, Metronome & MD Cues",
+  "short_name": "StageMD",
+  "description": "Offline stage chord book with Nashville Number System, songbook numbering, metronome, and Music Director voice cues for in-ear monitors.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05070a",
+  "theme_color": "#05070a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
